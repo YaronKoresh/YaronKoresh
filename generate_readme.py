@@ -8,12 +8,12 @@ This script is designed to be portable and can be easily transferred to any GitH
 by setting the GITHUB_USERNAME environment variable or by detecting it from git context.
 """
 
+import html
 import json
 import os
 import re
 import subprocess
 from collections import Counter
-from datetime import datetime
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 
@@ -200,54 +200,6 @@ def fetch_github_profile():
         return {}
 
 
-def get_language_badge(language):
-    """Generate a badge URL for a programming language."""
-    badges = {
-        'Python': 'https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white',
-        'JavaScript': 'https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black',
-        'TypeScript': 'https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white',
-        'Java': 'https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=java&logoColor=white',
-        'C': 'https://img.shields.io/badge/C-00599C?style=for-the-badge&logo=c&logoColor=white',
-        'C++': 'https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white',
-        'C#': 'https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=csharp&logoColor=white',
-        'Go': 'https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white',
-        'Rust': 'https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white',
-        'Ruby': 'https://img.shields.io/badge/Ruby-CC342D?style=for-the-badge&logo=ruby&logoColor=white',
-        'PHP': 'https://img.shields.io/badge/PHP-777BB4?style=for-the-badge&logo=php&logoColor=white',
-        'Swift': 'https://img.shields.io/badge/Swift-FA7343?style=for-the-badge&logo=swift&logoColor=white',
-        'Kotlin': 'https://img.shields.io/badge/Kotlin-0095D5?style=for-the-badge&logo=kotlin&logoColor=white',
-        'Shell': 'https://img.shields.io/badge/Shell-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white',
-        'HTML': 'https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white',
-        'CSS': 'https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white',
-        'Common Lisp': 'https://img.shields.io/badge/Lisp-3C5280?style=for-the-badge&logo=lisp&logoColor=white',
-        'QML': 'https://img.shields.io/badge/QML-41CD52?style=for-the-badge&logo=qt&logoColor=white',
-    }
-    
-    return badges.get(language, '')
-
-
-LANGUAGE_META = {
-    'Python':      ('3776AB', 'python',      'white'),
-    'JavaScript':  ('F7DF1E', 'javascript',  'black'),
-    'TypeScript':  ('3178C6', 'typescript',  'white'),
-    'Java':        ('ED8B00', 'openjdk',     'white'),
-    'C':           ('00599C', 'c',           'white'),
-    'C++':         ('00599C', 'cplusplus',   'white'),
-    'C#':          ('239120', 'csharp',      'white'),
-    'Go':          ('00ADD8', 'go',          'white'),
-    'Rust':        ('000000', 'rust',        'white'),
-    'Ruby':        ('CC342D', 'ruby',        'white'),
-    'PHP':         ('777BB4', 'php',         'white'),
-    'Swift':       ('FA7343', 'swift',       'white'),
-    'Kotlin':      ('0095D5', 'kotlin',      'white'),
-    'Shell':       ('4EAA25', 'gnubash',     'white'),
-    'HTML':        ('E34F26', 'html5',       'white'),
-    'CSS':         ('1572B6', 'css3',        'white'),
-    'Common Lisp': ('3C5280', None,          'white'),
-    'QML':         ('41CD52', 'qt',          'white'),
-}
-
-
 # Ordered list of (category_label, topic_keywords). First match wins.
 CATEGORY_KEYWORDS = [
     ('Security & Cryptography', {
@@ -277,191 +229,130 @@ CATEGORY_KEYWORDS = [
 ]
 
 
-def language_stat_badge(lang, count):
-    """Build a static shields.io badge for a language with repo count."""
-    color, logo_name, logo_color = LANGUAGE_META.get(lang, ('555555', None, 'white'))
-    # shields.io path encoding: '-' -> '--', '_' -> '__', ' ' -> '_'
-    label = (
-        lang.replace('-', '--').replace('_', '__')
-            .replace(' ', '_').replace('+', '%2B').replace('#', '%23')
-    )
-    url = f'https://img.shields.io/badge/{label}-{count}-{color}?style=flat-square'
-    if logo_name:
-        url += f'&logo={logo_name}&logoColor={logo_color}'
-    return f'<img src="{url}" alt="{lang}: {count} repos"/>'
+FEATURED_LIMIT = 6
+TOP_LANGUAGES_LIMIT = 4
+
+
+def clean_description(project):
+    desc = project.get('description') or ''
+    if desc == 'No description available':
+        return ''
+    return html.escape(desc.strip(), quote=False)
+
+
+def project_meta(project):
+    parts = []
+    if project.get('language'):
+        parts.append(html.escape(project['language'], quote=False))
+    if project.get('stars', 0) > 0:
+        parts.append(f"★ {project['stars']}")
+    if project.get('archived'):
+        parts.append('archived')
+    return ' · '.join(parts)
 
 
 def create_project_card(project):
-    """Create an HTML/Markdown card for a single project."""
-    name = project['display_name']
-    desc = project['description']
-    url = project['url']
-    language = project.get('language')
-    stars = project['stars']
-    archived = project.get('archived', False)
+    parts = [f'<a href="{project["url"]}"><strong>{html.escape(project["name"])}</strong></a>']
+    desc = clean_description(project)
+    if desc:
+        parts.append(desc)
+    meta = project_meta(project)
+    if meta:
+        parts.append(f'<sub>{meta}</sub>')
+    return '<br/>'.join(parts)
 
-    # Language badge — flat-square to match stars badge
-    lang_badge_html = ''
-    if language and language in LANGUAGE_META:
-        color, logo_name, logo_color = LANGUAGE_META[language]
-        label = language.replace('-', '--').replace('_', '__').replace(' ', '_').replace('+', '%2B').replace('#', '%23')
-        badge_url = f'https://img.shields.io/badge/{label}-{color}?style=flat-square'
-        if logo_name:
-            badge_url += f'&logo={logo_name}&logoColor={logo_color}'
-        lang_badge_html = f'<img src="{badge_url}" alt="{language}"/>'
 
-    # Badge row: stars, archived status, language — all flat-square
-    badge_parts = []
-    if stars > 0:
-        badge_parts.append(f'<img src="https://img.shields.io/badge/Stars-{stars}-yellow?style=flat-square" alt="{stars} stars"/>')
-    if archived:
-        badge_parts.append('<img src="https://img.shields.io/badge/archived-lightgrey?style=flat-square" alt="Archived"/>')
-    if lang_badge_html:
-        badge_parts.append(lang_badge_html)
+def create_project_line(project):
+    line = f'- [**{project["name"]}**]({project["url"]})'
+    desc = clean_description(project)
+    if desc:
+        line += f' — {desc}'
+    meta = project_meta(project)
+    if meta:
+        line += f' <sub>{meta}</sub>'
+    return line
 
-    # All content on one line — blank lines inside a GitHub HTML table break the parser
-    parts = [f'<h3><a href="{url}" target="_blank">{name}</a></h3>']
-    if badge_parts:
-        parts.append('<p>' + ' &nbsp; '.join(badge_parts) + '</p>')
-    if desc and desc != 'No description available':
-        parts.append(f'<p><em>{desc}</em></p>')
 
-    return '<div align="center">' + ''.join(parts) + '</div>'
+def select_featured(project_repos):
+    candidates = [r for r in project_repos if r.get('stars', 0) > 0 and not r.get('archived')]
+    candidates.sort(key=lambda x: (x['stars'], x.get('updated_at') or ''), reverse=True)
+    return candidates[:FEATURED_LIMIT]
+
+
+def categorize_repos(project_repos):
+    categorized = {cat: [] for cat, _ in CATEGORY_KEYWORDS}
+    categorized['Other'] = []
+    for repo in project_repos:
+        topics = set(repo.get('topics', []))
+        for cat, keywords in CATEGORY_KEYWORDS:
+            if topics & keywords:
+                categorized[cat].append(repo)
+                break
+        else:
+            categorized['Other'].append(repo)
+    return categorized
 
 
 def generate_readme(repos, profile=None):
     """Generate the complete README.md content from repository list."""
-    
-    # Compute all stats from locally fetched API data — no third-party services
-    total_stars = sum(r.get('stars', 0) for r in repos)
-    followers = profile.get('followers', 0) if profile else 0
-    member_since = profile.get('created_at', '')[:4] if profile and profile.get('created_at') else ''
-    lang_counts = Counter(r['language'] for r in repos if r.get('language'))
-    top_langs = lang_counts.most_common(8)
-    lang_badges_html = ' '.join(language_stat_badge(lang, count) for lang, count in top_langs)
 
-    stats_cells = [
-        f'<td align="center"><strong>{len(repos)}</strong><br/><sub>repositories</sub></td>',
-        f'<td align="center"><strong>{total_stars}</strong><br/><sub>stars</sub></td>',
-    ]
-    if followers:
-        stats_cells.append(f'<td align="center"><strong>{followers}</strong><br/><sub>followers</sub></td>')
-    if member_since:
-        stats_cells.append(f'<td align="center"><strong>{member_since}</strong><br/><sub>member since</sub></td>')
-    stats_row = ''.join(stats_cells)
-
-    # Header Section
     display_name = format_display_name(GITHUB_USERNAME)
-    readme = f'''<h1 align="center">{display_name}</h1>
-<h1 align="center">Software Developer &nbsp;&middot;&nbsp; Security &nbsp;&middot;&nbsp; Performance &nbsp;&middot;&nbsp; Accessibility</h1>
+    lang_counts = Counter(r['language'] for r in repos if r.get('language'))
+    top_langs = ' · '.join(f'`{lang}`' for lang, _ in lang_counts.most_common(TOP_LANGUAGES_LIMIT))
 
-<p align="center">
-I build tools at the intersection of security, performance, and digital accessibility.<br/>
-From reverse-engineering and cryptography to system-level utilities and AI tooling,<br/>
+    readme = f'''# {display_name}
+
+**Software developer** — security, performance and accessibility.
+
+I build tools at the intersection of security, performance, and digital accessibility.
+From reverse-engineering and cryptography to system-level utilities and AI tooling,
 my goal is to write software that is efficient, secure, and respects user autonomy.
-</p>
-
-<p align="center">
-  <a href="mailto:aharonkoresh1@gmail.com">
-    <img src="https://img.shields.io/badge/Gmail-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"/>
-  </a>
-</p>
-
----
-
-<h1 align="center">Overview</h1>
-
-<table align="center"><tr>{stats_row}</tr></table>
-
-<p align="center">{lang_badges_html}</p>
-
----
 
 '''
-    
-    # Projects Section — grouped by category, profile meta-repo excluded
+    if top_langs:
+        readme += f'{top_langs}\n\n'
+
     project_repos = [r for r in repos if r['name'].lower() != GITHUB_USERNAME.lower()]
 
-    readme += '<h1 align="center">Projects</h1>\n\n'
-
     if not project_repos:
-        readme += '<p align="center"><em>No public repositories found.</em></p>\n\n'
+        readme += '*No public repositories found.*\n\n'
     else:
-        # Assign each repo to the first matching category
-        categorized = {cat: [] for cat, _ in CATEGORY_KEYWORDS}
-        categorized['Other'] = []
-        for repo in project_repos:
-            topics = set(repo.get('topics', []))
-            matched = False
-            for cat, keywords in CATEGORY_KEYWORDS:
-                if topics & keywords:
-                    categorized[cat].append(repo)
-                    matched = True
-                    break
-            if not matched:
-                categorized['Other'].append(repo)
+        featured = select_featured(project_repos)
+        featured_names = {r['name'] for r in featured}
 
-        first_category = True
-        for cat, cat_repos in categorized.items():
-            if not cat_repos:
-                continue
-            # Sort by stars desc, then update time desc
-            cat_repos.sort(key=lambda x: (x['stars'], x.get('updated_at', '')), reverse=True)
-            cat_display = cat.replace('&', '&amp;')
-
-            if not first_category:
-                readme += '<hr/>\n\n'
-            first_category = False
-            
-            readme += '<table width="100%" border="0" cellspacing="0" cellpadding="12">\n'
-
-            readme += '  <thead>\n'
-            readme += '    <tr>\n'
-            readme += f'      <th colspan="2" style="padding: 0; border: none;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" width="1000px" height="0px" style="max-width: 100%; display: block;" /><h3>{cat_display}</h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" width="1000px" height="0px" style="max-width: 100%; display: block;" /></th>\n'
-            readme += '    </tr>\n'
-            readme += '  </thead>\n'
-
-            readme += '  <tbody>\n'
-            for i in range(0, len(cat_repos), 2):
-                readme += '    <tr valign="top">\n'
-                for j in range(2):
-                    if i + j < len(cat_repos):
-                        project = cat_repos[i + j]
-                        readme += f'      <td width="50%" valign="top">{create_project_card(project)}</td>\n'
-                    else:
-                        readme += '      <td width="50%">&nbsp;</td>\n'
-                readme += '    </tr>\n'
-            readme += '  </tbody>\n'
+        if featured:
+            readme += '## Featured\n\n<table>\n'
+            for i in range(0, len(featured), 2):
+                readme += '  <tr>\n'
+                for project in featured[i:i + 2]:
+                    readme += f'    <td width="50%" valign="top">{create_project_card(project)}</td>\n'
+                if len(featured[i:i + 2]) < 2:
+                    readme += '    <td width="50%"></td>\n'
+                readme += '  </tr>\n'
             readme += '</table>\n\n'
-    
-    skills_badges = ' '.join(
-        f'<img src="{get_language_badge(lang)}" alt="{lang}"/>'
-        for lang, _ in top_langs
-        if get_language_badge(lang)
-    )
 
-    readme += f'''---
+        remaining = [r for r in project_repos if r['name'] not in featured_names]
+        if remaining:
+            readme += '## More projects\n\n' if featured else '## Projects\n\n'
+            for cat, cat_repos in categorize_repos(remaining).items():
+                if not cat_repos:
+                    continue
+                cat_repos.sort(
+                    key=lambda x: (not x.get('archived'), x['stars'], x.get('updated_at') or ''),
+                    reverse=True,
+                )
+                cat_display = html.escape(cat, quote=False)
+                readme += f'<details>\n<summary><strong>{cat_display}</strong> ({len(cat_repos)})</summary>\n\n'
+                readme += '\n'.join(create_project_line(r) for r in cat_repos)
+                readme += '\n\n</details>\n\n'
 
-<h1 align="center">Technical Stack</h1>
+    readme += f'''## Contact
 
-<p align="center">{skills_badges}</p>
+Open to connecting with fellow developers and researchers — [aharonkoresh1@gmail.com](mailto:aharonkoresh1@gmail.com).
 
----
-
-<h1 align="center">Connect</h1>
-
-<p align="center">
-Open to connecting with fellow developers and researchers.<br/>
-Reach out via <a href="mailto:aharonkoresh1@gmail.com">email</a>.
-</p>
-
----
-
-<p align="center">
-  <sub>Last updated: {datetime.now().strftime('%B %d, %Y')} &nbsp;&middot;&nbsp; Generated automatically from GitHub API &nbsp;&middot;&nbsp; <a href="https://github.com/{GITHUB_USERNAME}/{GITHUB_USERNAME}/actions">View Workflow</a></sub>
-</p>
+<sub>This page is <a href="https://github.com/{GITHUB_USERNAME}/{GITHUB_USERNAME}/actions">generated automatically</a> from the GitHub API.</sub>
 '''
-    
+
     return readme
 
 
