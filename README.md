@@ -6,7 +6,7 @@ I build tools at the intersection of security, performance, and digital accessib
 From reverse-engineering and cryptography to system-level utilities and AI tooling,
 my goal is to write software that is efficient, secure, and respects user autonomy.
 
-`JavaScript` · `Python` · `C++` · `Batchfile`
+`JavaScript` · `Python` · `C++` · `TypeScript`
 
 ## Featured
 
@@ -47,7 +47,7 @@ my goal is to write software that is efficient, secure, and respects user autono
 <details>
 <summary><strong>Web &amp; Accessibility</strong> (2)</summary>
 
-- [**Accessibility-Resolver**](https://github.com/YaronKoresh/Accessibility-Resolver) — Real-time browser script for automated web accessibility checks and auto-fixes. <sub>JavaScript</sub>
+- [**Accessibility-Resolver**](https://github.com/YaronKoresh/Accessibility-Resolver) — WCAG 2.0–2.2 scanner, safe auto-fixer, and DOM watcher. <sub>TypeScript</sub>
 - [**browser**](https://github.com/YaronKoresh/browser) — A browser written with C++ and Qt <sub>C++</sub>
 
 </details>
