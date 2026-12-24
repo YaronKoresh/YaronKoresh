@@ -6,7 +6,7 @@ I build tools at the intersection of security, performance, and digital accessib
 From reverse-engineering and cryptography to system-level utilities and AI tooling,
 my goal is to write software that is efficient, secure, and respects user autonomy.
 
-`JavaScript` · `Python` · `C++` · `TypeScript`
+`JavaScript` · `Python` · `C++` · `HTML`
 
 ## Featured
 
@@ -53,9 +53,10 @@ my goal is to write software that is efficient, secure, and respects user autono
 </details>
 
 <details>
-<summary><strong>Other</strong> (15)</summary>
+<summary><strong>Other</strong> (16)</summary>
 
 - [**bases**](https://github.com/YaronKoresh/bases) — Base encoding/decoding algorithm, with the ability for custom character sets of choice <sub>JavaScript · ★ 1</sub>
+- [**duel**](https://github.com/YaronKoresh/duel) — Eclipse game duel. <sub>HTML</sub>
 - [**gesher**](https://github.com/YaronKoresh/gesher) — A secure, pure-Python HTTP tunnel to expose local services to the internet. <sub>JavaScript</sub>
 - [**TurboScan**](https://github.com/YaronKoresh/TurboScan) — TurboScan - Maximum Performance Python Execution Engine <sub>Python</sub>
 - [**c-cpp-examples**](https://github.com/YaronKoresh/c-cpp-examples) — Some C/C++ code examples for teachers and students <sub>C</sub>
